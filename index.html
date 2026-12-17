@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dakshitha — terminal portfolio</title>
+<meta name="claude:search" content="A dense, instrument-panel style developer portfolio that works like a terminal. Visitors scroll through stacked section cards or type commands such as whoami, projects and theme. A live 3D contour scan with a cross-section chart, a code-text ASCII orb, particle spray and animated hand skeletons react to the cursor. Similar to a hacker-style or CLI personal website.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600;800&display=swap">
+<style>
+:root{--bg:#030303;--fg:#ececec;--dim:#6b6b6b;--ac:#ffffff;--line:color-mix(in srgb,var(--fg) 16%,transparent);--faint:color-mix(in srgb,var(--fg) 7%,transparent)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:13px/1.5 "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;overflow-x:clip;transition:background .4s,color .4s}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;opacity:.07;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence baseFrequency='.85' numOctaves='2'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+a{color:var(--ac)}button{font:inherit;color:inherit}
+::selection{background:var(--fg);color:var(--bg)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#top{display:flex;justify-content:space-between;align-items:center;padding:14px clamp(14px,2.5vw,30px) 6px;position:relative;z-index:3}
+#top .logo{display:flex;align-items:center;gap:10px;font-weight:600}
+#top .logo b{display:inline-grid;place-items:center;width:28px;height:28px;background:var(--fg);color:var(--bg);font-weight:800;font-size:13px;letter-spacing:-1px}
+#top nav{display:flex;gap:18px}
+#top nav a{color:var(--dim);text-decoration:none}#top nav a:hover{color:var(--fg)}
+</style>
+<header id="top"><div class="logo"><b>DK</b>dakshitha.dev</div><nav><a href="#" data-cmd="projects">projects</a><a href="#" data-cmd="contact">github</a></nav></header>
+
+<style>
+#ws{position:relative;display:grid;grid-template-columns:230px minmax(0,1fr) minmax(0,300px);grid-template-rows:minmax(0,1fr) 150px;gap:0 22px;padding:0 clamp(14px,2.5vw,30px);height:calc(100vh - 48px - 64px);min-height:640px}
+#spray{position:absolute;left:0;top:0;width:260px;height:calc(100% - 150px);pointer-events:none;z-index:0}
+#rail{grid-column:1;grid-row:1;position:relative;z-index:2;perspective:900px;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:10px 0 10px 40px}
+.card{position:relative;display:block;width:150px;text-align:left;background:color-mix(in srgb,var(--bg) 82%,var(--fg));border:1px solid var(--line);padding:8px 9px 6px;cursor:pointer;transform:rotateY(22deg) scale(.86);transform-origin:left center;transition:transform .35s cubic-bezier(.2,.8,.2,1),background .3s,opacity .3s;opacity:.55;min-height:44px}
+.card .art{height:38px;overflow:hidden;margin-bottom:5px;font-size:8px;line-height:1.05;color:var(--dim);white-space:pre}
+.card .sw{display:flex;height:38px;margin-bottom:5px}.card .sw i{flex:1}
+.card small{font-size:10px}
+.card.on{transform:rotateY(0) scale(1.12) translateX(14px);opacity:1;background:var(--fg);color:var(--bg);z-index:2}
+.card.on .art{color:var(--bg)}
+.card.on::after{content:"";position:absolute;right:-16px;top:50%;border:6px solid transparent;border-left-color:var(--fg);translate:0 -50%}
+.card:focus-visible{outline:1px solid var(--fg);outline-offset:3px}
+.rhint{position:absolute;bottom:4px;left:40px;font-size:10px;color:var(--dim)}
+</style>
+<main id="ws">
+  <canvas id="spray"></canvas>
+  <aside id="rail" aria-label="Sections"></aside>
+
+<style>
+#win{grid-column:2;grid-row:1;position:relative;z-index:2;border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 92%,transparent);display:grid;grid-template-rows:auto minmax(150px,44%) minmax(0,1fr) auto;margin:6px 0 0}
+#win .bar{display:flex;justify-content:space-between;font-size:11px;color:var(--dim);padding:5px 10px;border-bottom:1px solid var(--line)}
+#viz{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);border-bottom:1px solid var(--line)}
+#plotw{position:relative;border-right:1px solid var(--line)}
+#plot{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
+.lab{position:absolute;font-size:10px;color:var(--dim);pointer-events:none}
+#sec{display:grid;grid-template-rows:auto 80px auto minmax(0,1fr);font-size:10.5px;padding:6px 10px;gap:4px;overflow:hidden}
+#sec .h{display:flex;justify-content:space-between;color:var(--dim)}
+#sec .h b{color:var(--fg);font-weight:600}
+#chart{width:100%;height:80px;border:1px solid var(--line)}
+#twin{width:100%;border-collapse:collapse}
+#twin td{padding:1px 0;color:var(--dim)}#twin td+td{text-align:right;color:var(--fg)}
+#twin tr:first-child td{color:var(--fg);font-weight:600;border-bottom:1px solid var(--line)}
+</style>
+  <section id="win" aria-label="Terminal">
+    <div class="bar"><span>fish — ~ — dakshitha@msrit</span><span id="wsz">scan/mug_cracked.ply</span></div>
+    <div id="viz">
+      <div id="plotw"><canvas id="plot"></canvas><span class="lab" style="left:10px;top:6px"><span style="color:var(--fg)">DK</span> surface scan · 1 ridge per slice · live</span><span class="lab" id="cutlab" style="left:0;top:22px">A</span></div>
+      <div id="sec"><div class="h"><b>section A–A</b><span>echo at pointer</span></div><canvas id="chart"></canvas><div class="h"><span>cuts 0 members</span></div><table id="twin"></table></div>
+    </div>
+
+<style>
+#out{overflow-y:auto;padding:4px 14px 12px;scrollbar-width:thin;font-size:13px}
+#out .cmd{color:var(--dim);margin-top:12px}
+#out .cmd i{font-style:normal;color:var(--fg)}
+#out .cmd::before{content:"dakshitha@dev ~ ";color:var(--dim)}
+#out h1{font-size:clamp(28px,4vw,44px);line-height:1.05;margin:6px 0 8px;font-weight:800;letter-spacing:-1.5px}
+#out h2{font-size:14px;margin:0 0 3px;font-weight:600}
+#out p{margin:4px 0;max-width:76ch}
+.mut{color:var(--dim)}.acc{color:var(--ac);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin:8px 0}
+.proj{border:1px solid var(--line);padding:10px 12px;background:transparent;cursor:pointer;text-align:left;position:relative;transition:border-color .2s,background .2s}
+.proj:hover{border-color:var(--fg);background:var(--faint)}
+.proj::before{content:attr(data-n);position:absolute;right:8px;top:6px;font-size:10px;color:var(--dim)}
+.proj p{font-size:12px}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.tags span{font-size:10px;padding:0 6px;border:1px solid var(--line);color:var(--dim)}
+.bar2{display:grid;grid-template-columns:120px minmax(0,1fr);gap:10px;align-items:center;font-size:12px;margin:2px 0}
+.themes{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.th{border:1px solid var(--line);padding:6px;cursor:pointer;width:110px;text-align:left;background:none}
+.th.on{border-color:var(--fg)}
+.th div{display:flex;height:20px;margin-bottom:5px}.th div i{flex:1}
+#in{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding:8px 14px}
+#in label{color:var(--dim);white-space:nowrap}
+#cmd{flex:1;background:transparent;border:0;color:var(--fg);font:inherit;font-size:16px;outline:none;caret-color:var(--fg)}
+#in small{color:var(--dim);font-size:10px;white-space:nowrap}
+</style>
+    <div id="out" aria-live="polite"></div>
+    <form id="in" autocomplete="off"><label for="cmd">›</label><input id="cmd" spellcheck="false" placeholder="type help, or scroll the cards"><small>:theme  enter ↵</small></form>
+  </section>
+
+<style>
+#orbw{grid-column:3;grid-row:1;position:relative;z-index:2;display:flex;flex-direction:column;justify-content:flex-start;padding-top:24px}
+#orb{margin:0;white-space:pre;font-size:9.5px;line-height:1.02;font-weight:300;color:var(--fg);user-select:none;align-self:center}
+#orb i{font-style:normal;color:var(--dim)}
+#orb b{font-weight:800;color:var(--ac)}
+#orbr{font-size:10px;color:var(--dim);margin:10px 0 0 34px;line-height:1.45}
+#orbr b{color:var(--fg);font-weight:400}
+#camBtn{margin:10px 0 0 34px;align-self:flex-start;background:none;border:1px solid var(--line);padding:4px 10px;font-size:10px;color:var(--dim);cursor:pointer;min-height:30px}
+#camBtn:hover{color:var(--fg);border-color:var(--fg)}
+#lead{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:4}
+#hands{grid-column:1/4;grid-row:2;position:relative;z-index:1;width:100%;height:150px}
+</style>
+  <div id="orbw" aria-hidden="true"><pre id="orb"></pre><div id="orbr"></div><button id="camBtn" type="button">use camera</button></div>
+  <canvas id="hands" aria-hidden="true"></canvas>
+</main>
+<svg id="lead" aria-hidden="true"><line id="ll" stroke-dasharray="2 4" stroke-width="1"/><rect id="lr" width="10" height="10" fill="none" stroke-width="1"/></svg>
+
+<style>
+#status{height:64px;display:grid;grid-template-columns:auto repeat(3,auto) 1fr repeat(3,auto);gap:0 28px;align-items:center;padding:0 clamp(14px,2.5vw,30px);border-top:1px solid var(--line);font-size:10px;color:var(--dim);white-space:nowrap;overflow:hidden}
+#status .me b{display:block;color:var(--fg);font-size:15px;font-weight:800;letter-spacing:.5px}
+#status .k b{display:block;color:var(--fg);font-size:14px;font-weight:600}
+#status .m b{display:block;font-size:13px;font-weight:400;color:var(--dim);transition:color .3s}
+#status .m b.on{color:var(--fg);font-weight:600}
+@media(max-width:1000px){
+  #ws{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto 120px;height:auto;gap:12px}
+  #spray{display:none}
+  #rail{grid-column:1;grid-row:1;flex-direction:row;overflow-x:auto;padding:6px 0 10px;perspective:none;scroll-snap-type:x mandatory;justify-content:flex-start}
+  .card{flex:none;transform:none;opacity:.7;width:120px;scroll-snap-align:start}.card.on{transform:none}.card.on::after{display:none}
+  .rhint{display:none}
+  #win{grid-column:1;grid-row:2;height:82vh;min-height:560px;grid-template-rows:auto minmax(150px,34%) minmax(0,1fr) auto}
+  #viz{grid-template-columns:minmax(0,1fr)}#sec{display:none}#plotw{border-right:0}
+  #orbw{grid-column:1;grid-row:3;align-items:center;padding-top:0}#orbr,#camBtn{margin-left:0}
+  #hands{grid-column:1;grid-row:4;height:120px}
+  #lead{display:none}
+  #status{grid-template-columns:auto repeat(3,auto);height:auto;padding-block:10px;gap:8px 20px}
+  #status .x{display:none}
+  .bar2{grid-template-columns:minmax(0,1fr)!important;gap:0;margin:8px 0!important}
+  #in small{display:none}
+}
+</style>
+<footer id="status">
+  <div class="me"><b>DAKSHITHA</b>↑↓ section · ↵ open · : cmd</div>
+  <div class="k">PROJECTS<b id="sP">8</b></div>
+  <div class="k">RESEARCH<b>2</b></div>
+  <div class="k">HACKS<b>3</b></div>
+  <div class="x"></div>
+  <div class="m">MODE<b id="mA">asleep</b></div>
+  <div class="m">EYE<b id="mF">focused</b></div>
+  <div class="m">GHOST<b id="mI">idle</b></div>
+</footer>
+
+<script>
+{
+/* ── edit these to add your links ───────────────────────────── */
+const CONFIG={github:"",linkedin:"",email:"",resume:""};
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const THEMES={
+  carbon:["#030303","#ececec","#6b6b6b","#ffffff"],
+  phosphor:["#030805","#c8f7d0","#55735b","#39ff88"],
+  ember:["#0b0605","#f3e2d6","#7d6a5f","#ff5a2a"],
+  glacier:["#04070c","#d6e6ff","#5d6d85","#5cc8ff"],
+  sakura:["#0c0608","#f6dbe3","#86636e","#ff6f9c"],
+  paper:["#efece3","#141310","#7a7466","#d23c1e"]
+};
+let C={bg:"#030303",fg:"#ececec",dim:"#6b6b6b",ac:"#ffffff"};
+
+const PROJECTS=[
+  {id:"railway-vision",t:"Railway Vision",d:"Offline, multi-stage computer vision framework for railway safety monitoring. Built during my BEL × MSRIT internship.",more:"36-class YOLO detector trained on a custom 62-class dataset, with merge and de-duplication tooling in Python and PowerShell. FastAPI + SQLite backend, React dashboard, a six-video regression suite and a portable offline Windows build.",tags:["yolo","fastapi","react","sqlite","offline"]},
+  {id:"reconstruct-ai",t:"Reconstruct AI",d:"iPhone app that scans a damaged object, rebuilds its 3D geometry and lets AI complete the missing parts.",more:"Expo / React Native client with a FastAPI + Supabase backend. Aiming for high-fidelity models you can zoom into and analyse, with a holographic LED fan display planned next. In progress.",tags:["3d","react-native","fastapi","supabase"]},
+  {id:"sentinel",t:"SENTINEL",d:"Offline incident investigator for security teams: reads auth and endpoint logs, correlates events and writes evidence-backed reports.",more:"Deterministic detection, correlation and severity scoring, plus a local quantized Qwen model via Ollama that explains incidents under an evidence contract and verifier. Built solo as a Tinyverse hackathon finalist.",tags:["slm","ollama","security","streamlit"]},
+  {id:"geoagentic",t:"GeoAgentic Framework",d:"Multi-agent AI system that optimises emergency vehicle routing across Bengaluru.",more:"Cooperating agents plan routes for ambulances and fire services through city traffic. Shipped with architecture diagrams, a product mockup and a full workflow chart.",tags:["multi-agent","routing","geo"]},
+  {id:"taskflow-ai",t:"TaskFlow AI",d:"Multi-agent planner that turns a goal into tasks, prioritises and schedules them, then replans as progress changes.",more:"Built for the Agentic AI course at MSRIT: decomposition, prioritisation, scheduling and monitoring agents working in a loop.",tags:["agents","planning","llm"]},
+  {id:"risklens-motor",t:"RiskLens Motor",d:"Explainable motor-insurance underwriting assistant, built in two hours at a TCS Technology Day hackathon.",more:"Gradient boosting + rule engine for risk scores, SHAP factor breakdowns, a what-if simulator, data-conflict detection and an LLM narrative layer. Synthetic data generated with SDV.",tags:["xgboost","shap","sdv","llm"]},
+  {id:"phantom-consensus",t:"Phantom Consensus",d:"Strategic consensus engine that detects alliances, traps and betrayal chains, then optimises coalitions.",more:"A Python engine built for a hackathon, modelling multi-party strategy as a graph problem.",tags:["python","graphs","game-theory"]},
+  {id:"ampup",t:"AmpUp",d:"Android social utility app: share battery and data, chat with AI, play music and games, talk to a voice assistant called Amp.",more:"Flutter app with light and dark themes, Firestore-backed AI chat history and a music player service. Nearby discovery and QR credit transfer in the works.",tags:["flutter","firebase","android"]}
+];
+const SECTIONS=[
+  {cmd:"whoami",label:"whoami",art:"██▄ █ ▄▀\n█ █ █▀▄ \n██▀ █  █"},
+  {cmd:"projects",label:"projects/",art:"┌─┐┌─┐┌─┐┌─┐\n└─┘└─┘└─┘└─┘\n┌─┐┌─┐┌─┐┌─┐\n└─┘└─┘└─┘└─┘"},
+  {cmd:"research",label:"research/",art:"    ╱╲      \n ╱╲╱  ╲  ╱╲ \n╱      ╲╱  ╲"},
+  {cmd:"stack",label:"stack/",art:"[py] [ts] [cv]\n[ai] [rn] [db]\n[fa] [fl] [tr]"},
+  {cmd:"hackathons",label:"hackathons/",art:"⚑──38h──⚑\n│  2h   │\n⚑───────⚑"},
+  {cmd:"themes",label:"themes/",sw:true},
+  {cmd:"contact",label:"contact",art:"  ┌─────┐\n@ │ ✉ ⌁ │\n  └─────┘"}
+];
+
+const out=$("#out"),cmdIn=$("#cmd");
+let theme="carbon",hist=[],hi=-1;
+
+const R={
+  help:()=>`<p class="mut">commands</p>${[["whoami","who I am"],["projects","everything I've built"],["open &lt;name&gt;","one project in detail"],["research","papers and studies"],["stack","tools I use"],["hackathons","competitions"],["themes","recolour the site"],["theme &lt;name&gt;","switch theme"],["scan","camera mode (hosted site only)"],["contact","get in touch"],["clear","clear the screen"]].map(([a,b])=>`<div class="bar2" style="grid-template-columns:140px 1fr"><span>${a}</span><span class="mut">${b}</span></div>`).join("")}`,
+  whoami:()=>`<h1>Dakshitha</h1><p>Computer Science (AI &amp; ML) at M S Ramaiah Institute of Technology, Bengaluru. I build computer vision systems, multi-agent AI and mobile apps — mostly things that have to run <span class="acc">offline, on real hardware</span>.</p><p class="mut">scroll the cards, click a ridge in the scan, or type <span style="color:var(--fg)">projects</span>.</p>`,
+  projects:()=>`<h2>projects/ <span class="mut">— ${PROJECTS.length} entries</span></h2><div class="grid">${PROJECTS.map((p,i)=>`<button class="proj" data-n="0${i+1}" data-cmd="open ${p.id}"><h2>${p.t}</h2><p class="mut">${p.d}</p><div class="tags">${p.tags.map(t=>`<span>${t}</span>`).join("")}</div></button>`).join("")}</div>`,
+  open:a=>{const p=PROJECTS.find(x=>x.id===a||x.t.toLowerCase()===String(a).toLowerCase());if(!p)return`<p class="mut">no project called “${esc(a)}”. try projects.</p>`;return`<h1>${p.t}</h1><p>${p.d}</p><p class="mut">${p.more}</p><div class="tags">${p.tags.map(t=>`<span>${t}</span>`).join("")}</div>`},
+  research:()=>`<h2>research/</h2><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr))"><div class="proj" style="cursor:default"><h2>Calibration drift under quantization</h2><p class="mut">Does post-training quantization (FP32 → FP16 → INT8) change how well an object detector's confidence matches reality, and do tuned thresholds still transfer? Paper in progress.</p><div class="tags"><span>detection</span><span>int8</span><span>calibration</span></div></div><div class="proj" style="cursor:default"><h2>Does claimed authorship bias an LLM's security review?</h2><p class="mut">A controlled study, with two co-authors, testing whether telling a model who wrote some code changes the vulnerabilities it reports.</p><div class="tags"><span>llm eval</span><span>security</span><span>bias</span></div></div></div>`,
+  stack:()=>`<h2>stack/</h2>${[["vision","yolo · opencv · tensorrt · onnx"],["ml","python · pytorch · xgboost · shap · sdv"],["agents","llm agents · ollama · local slms"],["backend","fastapi · sqlite · supabase · firestore"],["frontend","react · streamlit"],["mobile","flutter · expo / react native"]].map(([a,b])=>`<div class="bar2"><span class="mut">${a}</span><span>${b}</span></div>`).join("")}`,
+  hackathons:()=>`<h2>hackathons/</h2>${[["Tinyverse · Phase 2","Finalist, 1 of 24. Built SENTINEL solo in a 38-hour window."],["Samsung PRISM GenAI Hackathon 2026","Theme: interruptible real-time agents."],["TCS Technology Day","Built RiskLens Motor in 2 hours."]].map(([a,b])=>`<div class="bar2" style="grid-template-columns:minmax(0,260px) 1fr;margin:6px 0"><span>${a}</span><span class="mut">${b}</span></div>`).join("")}`,
+  themes:()=>`<h2>themes/ <span class="mut">— ${Object.keys(THEMES).length} palettes · click one to recolour</span></h2><div class="themes">${Object.entries(THEMES).map(([n,c])=>`<button class="th${n===theme?" on":""}" data-cmd="theme ${n}"><div>${c.map(x=>`<i style="background:${x}"></i>`).join("")}</div>${n}</button>`).join("")}</div>`,
+  theme:a=>{if(!THEMES[a])return`<p class="mut">unknown theme. try ${Object.keys(THEMES).join(" · ")}</p>`;setTheme(a);return`<p>theme → <span class="acc">${a}</span></p>`},
+  contact:()=>{const l=[["github",CONFIG.github&&`https://github.com/${CONFIG.github}`,CONFIG.github],["linkedin",CONFIG.linkedin,CONFIG.linkedin],["email",CONFIG.email&&`mailto:${CONFIG.email}`,CONFIG.email],["resume",CONFIG.resume,"download"]].filter(x=>x[1]);return`<h2>contact</h2>${l.length?l.map(([a,h,t])=>`<div class="bar2" style="grid-template-columns:90px 1fr"><span class="mut">${a}</span><a href="${esc(h)}">${esc(t)}</a></div>`).join(""):`<p class="mut">links coming soon.</p>`}`},
+  scan:()=>{toggleCam();return`<p class="mut">toggling camera…</p>`},
+  sudo:a=>a==="hire-me"?`<p class="acc">permission granted → contact</p>`:`<p class="mut">nice try.</p>`,
+  ls:()=>`<p>${SECTIONS.map(s=>s.label).join("   ")}</p>`
+};
+R.cd=a=>R[String(a).replace(/\/$/,"")]?.()||R.ls();
+
+function print(h){out.insertAdjacentHTML("beforeend",h);out.scrollTop=out.scrollHeight}
+function run(line,echo=true){
+  line=line.trim();if(!line)return;const [c,...r]=line.split(/\s+/),arg=r.join(" ");
+  if(c==="clear"){out.innerHTML="";return}
+  out.innerHTML="";
+  if(echo)print(`<div class="cmd"><i>${esc(line)}</i></div>`);
+  const f=R[c.toLowerCase()];print(f?f(arg):`<p class="mut">command not found: ${esc(c)}. type help.</p>`);
+  const i=SECTIONS.findIndex(s=>s.cmd===c);if(i>=0)select(i,false);
+  hist.push(line);hi=hist.length;save();
+}
+let typing=null;
+function typeRun(line){clearInterval(typing);cmdIn.value="";let k=0;
+  typing=setInterval(()=>{cmdIn.value=line.slice(0,++k);if(k>=line.length){clearInterval(typing);setTimeout(()=>{cmdIn.value="";run(line)},110)}},24)}
+
+/* rail */
+const rail=$("#rail");let cur=0;
+rail.innerHTML=SECTIONS.map((s,i)=>`<button class="card" data-i="${i}">${s.sw?`<div class="sw">${Object.values(THEMES).map(c=>`<i style="background:${c[3]}"></i>`).join("")}</div>`:`<div class="art">${s.art}</div>`}<small>${s.label}</small></button>`).join("")+`<span class="rhint">scroll · drag the wheel</span>`;
+function select(i,go=true){cur=(i+SECTIONS.length)%SECTIONS.length;rail.querySelectorAll(".card").forEach((c,j)=>c.classList.toggle("on",j===cur));
+  rail.querySelectorAll(".card")[cur].scrollIntoView({block:"nearest",inline:"nearest"});burst();if(go)typeRun(SECTIONS[cur].cmd)}
+rail.addEventListener("click",e=>{const c=e.target.closest(".card");if(c)select(+c.dataset.i)});
+let wl=0;rail.addEventListener("wheel",e=>{if(innerWidth<=1000)return;e.preventDefault();const n=Date.now();if(n-wl<320)return;wl=n;select(cur+(e.deltaY>0?1:-1))},{passive:false});
+document.addEventListener("click",e=>{const t=e.target.closest("[data-cmd]");if(t&&!t.classList.contains("card")){e.preventDefault();typeRun(t.dataset.cmd)}});
+$("#in").addEventListener("submit",e=>{e.preventDefault();const v=cmdIn.value;cmdIn.value="";run(v)});
+cmdIn.addEventListener("keydown",e=>{
+  if(e.key==="ArrowUp"){e.preventDefault();if(hi>0)cmdIn.value=hist[--hi]||""}
+  else if(e.key==="ArrowDown"){e.preventDefault();hi=Math.min(hist.length,hi+1);cmdIn.value=hist[hi]||""}
+  else if(e.key==="Tab"){e.preventDefault();const v=cmdIn.value,pool=[...Object.keys(R),...PROJECTS.map(p=>"open "+p.id),...Object.keys(THEMES).map(t=>"theme "+t)],m=pool.find(p=>p.startsWith(v)&&p!==v);if(m)cmdIn.value=m}
+  else if(e.key==="Escape")cmdIn.blur();
+});
+document.addEventListener("keydown",e=>{if(document.activeElement===cmdIn)return;
+  if(e.key==="j"||(e.key==="ArrowDown"&&!e.target.closest("#out"))){e.preventDefault();select(cur+1)}
+  else if(e.key==="k"||(e.key==="ArrowUp"&&!e.target.closest("#out"))){e.preventDefault();select(cur-1)}
+  else if(e.key===":"||e.key==="/"){e.preventDefault();cmdIn.focus()}});
+
+function setTheme(n){theme=n;const [b,f,d,a]=THEMES[n],s=document.documentElement.style;C={bg:b,fg:f,dim:d,ac:a};
+  s.setProperty("--bg",b);s.setProperty("--fg",f);s.setProperty("--dim",d);s.setProperty("--ac",a);
+  $("#ll").setAttribute("stroke",f);$("#lr").setAttribute("stroke",f);
+  document.querySelectorAll(".th").forEach(x=>x.classList.toggle("on",x.dataset.cmd==="theme "+n));save()}
+function save(){try{localStorage.setItem("dk-theme",theme)}catch(e){}window.claude?.hot?.snapshot?.(()=>({theme,hist}))}
+
+/* ── pointer / activity ── */
+let mx=0,my=0,px=innerWidth/2,py=innerHeight/2,lastMove=performance.now()-20000,sx=0,sy=0;
+addEventListener("pointermove",e=>{px=e.clientX;py=e.clientY;mx=px/innerWidth*2-1;my=py/innerHeight*2-1;lastMove=performance.now()});
+addEventListener("keydown",()=>lastMove=performance.now());
+function hidpi(cv){const r=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);const w=Math.max(1,Math.round(r.width*d)),h=Math.max(1,Math.round(r.height*d));if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}const x=cv.getContext("2d");x.setTransform(d,0,0,d,0,0);return[x,r.width,r.height]}
+const alpha=(hex,a)=>{const n=parseInt(hex.slice(1),16);return`rgba(${n>>16&255},${n>>8&255},${n&255},${a})`};
+
+/* ── surface scan (ridgeline) ── */
+const plot=$("#plot"),chart=$("#chart"),twin=$("#twin");
+const NX=120,NZ=34;let cutU=0,hoverPlot=false,fill=0,pin=null;
+plot.addEventListener("pointermove",e=>{const r=plot.getBoundingClientRect();hoverPlot=true;cutU=Math.max(-1,Math.min(1,((e.clientX-r.left)/r.width-.08)/.78*2-1))});
+plot.addEventListener("pointerleave",()=>hoverPlot=false);
+plot.addEventListener("click",()=>{const i=Math.min(PROJECTS.length-1,Math.max(0,Math.floor((cutU+1)/2*PROJECTS.length)));typeRun("open "+PROJECTS[i].id)});
+function H(u,v,t){
+  let h=.95*Math.exp(-((u-.08)**2/.16+(v+.05)**2/.22))+.55*Math.exp(-((u+.58)**2/.045+(v+.3)**2/.07))+.4*Math.exp(-((u-.62)**2/.035+(v-.42)**2/.09))+.25*Math.exp(-((u+.2)**2/.02+(v-.6)**2/.03));
+  h+=.035*Math.sin(u*17+t*1.3)*Math.cos(v*12-t*.7);
+  const d=v-(.55*u-.05);if(u>-.35&&u<.55)h-=(1-fill)*.42*Math.exp(-(d*d)/.0035);
+  return h}
+function drawPlot(t){
+  const [x,w,h]=hidpi(plot);x.clearRect(0,0,w,h);
+  const tilt=sx*.05,top=26,ph=h-top-8;let pts=0,peak=0;
+  for(let j=0;j<NZ;j++){
+    const v=-1+2*j/(NZ-1),ox=w*(.08+(1-j/(NZ-1))*.06)+tilt*w*(1-j/NZ),base=top+ph*(.18+.8*j/(NZ-1));
+    x.beginPath();
+    for(let i=0;i<NX;i++){const u=-1+2*i/(NX-1),hh=H(u,v,t);peak=Math.max(peak,hh);const X=ox+(u+1)/2*w*.76,Y=base-hh*ph*.42;i?x.lineTo(X,Y):x.moveTo(X,Y);pts++}
+    x.lineTo(ox+w*.76,h);x.lineTo(ox,h);x.closePath();x.fillStyle=C.bg;x.fill();
+    x.strokeStyle=alpha(C.fg,.25+.6*j/NZ);x.lineWidth=.9;x.stroke();
+  }
+  // cut line A-A
+  const cx0=w*(.08+.06)+(cutU+1)/2*w*.76+tilt*w,cx1=w*.08+(cutU+1)/2*w*.76;
+  x.setLineDash([3,3]);x.strokeStyle=C.fg;x.beginPath();x.moveTo(cx0,top);x.lineTo(cx1,h-4);x.stroke();x.setLineDash([]);
+  $("#cutlab").style.left=(cx0+4)+"px";
+  // pointer marker on front-mid ridge
+  const jv=.35,base=top+ph*(.18+.8*(jv+1)/2),mxp=w*(.08+(1-(jv+1)/2)*.06)+(cutU+1)/2*w*.76+tilt*w*.4,myp=base-H(cutU,jv,t)*ph*.42;
+  x.strokeStyle=C.ac;x.strokeRect(mxp-5,myp-5,10,10);
+  const r=plot.getBoundingClientRect();pin=[r.left+mxp,r.top+myp];
+  // crack fill status
+  return {pts,peak}
+}
+function drawChart(t){
+  const [x,w,h]=hidpi(chart);x.clearRect(0,0,w,h);
+  x.strokeStyle=alpha(C.fg,.12);for(let i=1;i<6;i++){x.beginPath();x.moveTo(i*w/6,0);x.lineTo(i*w/6,h);x.stroke()}
+  x.beginPath();x.moveTo(0,h);let mxh=0,slope=0,prev=null;
+  for(let i=0;i<=80;i++){const v=-1+2*i/80,hh=H(cutU,v,t);mxh=Math.max(mxh,hh);if(prev!==null)slope=Math.max(slope,Math.abs(hh-prev)*40);prev=hh;x.lineTo(i/80*w,h-4-Math.max(0,hh)*(h-10))}
+  x.lineTo(w,h);x.closePath();x.fillStyle=alpha(C.ac,.75);x.fill();
+  return {mxh,slope}
+}
+let lastTwin=0;
+function drawTwin(t,s,c,dt){if(t-lastTwin<.12)return;lastTwin=t;
+  const rows=[["numeric twin","live"],["points",s.pts.toLocaleString()],["ridges",NZ],["section x",cutU.toFixed(3)],["peak",(s.peak*100).toFixed(1)+" mm"],["slice peak",(c.mxh*100).toFixed(1)+" mm"],["max slope",c.slope.toFixed(2)],["crack filled",Math.round(fill*100)+" %"],["frame",dt.toFixed(1)+" ms"]];
+  twin.innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("")}
+
+/* ── code-text ASCII orb ── */
+const orb=$("#orb"),orbr=$("#orbr");
+const CODE="import cv2 from ultralytics import YOLO model=YOLO('rail36.pt') for f in stream: det=model(f,conf=.42) agents.plan(goal).replan() torch.quantize_dynamic(m,{nn.Linear},dtype=torch.qint8) ece=calibration_error(p,y) mesh=complete(scan.ply) ollama.run('qwen',evidence) ".replace(/\s+/g," ");
+const OW=50,OH=27;let cam=null,vid=null,cctx=null;
+function drawOrb(t){
+  const lx=sx*.9,ly=-sy*.9,lz=.75,ln=Math.hypot(lx,ly,lz);let s="",off=Math.floor(t*9);
+  let camData=null;
+  if(cam&&vid&&vid.readyState>=2){cctx.save();cctx.scale(-1,1);cctx.drawImage(vid,-OW,0,OW,OH);cctx.restore();camData=cctx.getImageData(0,0,OW,OH).data}
+  for(let r=0;r<OH;r++){for(let c=0;c<OW;c++){
+    let L;
+    if(camData){const k=(r*OW+c)*4;L=(camData[k]*.3+camData[k+1]*.59+camData[k+2]*.11)/255}
+    else{const nx=(c-OW/2+.5)/(OW/2),ny=(r-OH/2+.5)/(OH/2),d=nx*nx+ny*ny;
+      if(d>1){const ring=Math.abs(Math.sqrt(d)-1.08+.03*Math.sin(Math.atan2(ny,nx)*6+t*2));s+=ring<.025?"·":" ";continue}
+      const nz=Math.sqrt(1-d);L=Math.max(0,(nx*lx+(-ny)*ly+nz*lz)/ln);L=L*.9+.1*Math.sin(nx*9+t*2)*Math.cos(ny*7-t)}
+    const ch=CODE[(r*OW+c+off)%CODE.length];
+    if(L<.06)s+=" ";else if(L<.34)s+="<i>"+esc(ch)+"</i>";else if(L>.9)s+="<b>"+esc(ch)+"</b>";else s+=esc(ch)}
+    s+="\n"}
+  orb.innerHTML=s;
+  orbr.innerHTML=`['light.x'] <b>${(lx/ln).toFixed(4)}</b><br>['light.y'] <b>${(ly/ln).toFixed(4)}</b><br>['source'] <b>${camData?"camera":"synthetic"}</b><br>['tokens'] <b>${(OW*OH).toLocaleString()}</b>`;
+}
+async function toggleCam(){const b=$("#camBtn");
+  if(cam){cam.getTracks().forEach(t=>t.stop());cam=null;b.textContent="use camera";return}
+  try{cam=await navigator.mediaDevices.getUserMedia({video:{width:320,height:240}});vid=document.createElement("video");vid.srcObject=cam;vid.muted=true;vid.playsInline=true;await vid.play();
+    const cv=document.createElement("canvas");cv.width=OW;cv.height=OH;cctx=cv.getContext("2d",{willReadFrequently:true});b.textContent="stop camera"}
+  catch(e){cam=null;print(`<p class="mut">camera is blocked in this preview — it works once the site is on your own domain.</p>`)}}
+$("#camBtn").addEventListener("click",toggleCam);
+
+/* ── leader line from scan pin to orb ── */
+function drawLead(){const ll=$("#ll"),lr=$("#lr");if(!pin||innerWidth<=1000)return;const o=orb.getBoundingClientRect();const tx=o.left+o.width*.5,ty=o.top+o.height*.55;
+  ll.setAttribute("x1",pin[0]+5);ll.setAttribute("y1",pin[1]-5);ll.setAttribute("x2",tx);ll.setAttribute("y2",ty);lr.setAttribute("x",tx-5);lr.setAttribute("y",ty-5)}
+
+/* ── particle spray ── */
+const spray=$("#spray");let P=[];
+function burst(){const r=rail.querySelector(".card.on")?.getBoundingClientRect(),s=spray.getBoundingClientRect();if(!r)return;for(let i=0;i<60;i++)P.push({x:0,y:r.top-s.top+r.height/2+(Math.random()-.5)*r.height,vx:2+Math.random()*5,vy:(Math.random()-.5)*1.6,l:1})}
+function drawSpray(){
+  const [x,w,h]=hidpi(spray);
+  for(let i=0;i<7;i++){const band=[.25,.42,.62,.8][Math.floor(Math.random()*4)];P.push({x:0,y:h*band+(Math.random()-.5)*h*.12,vx:1+Math.random()*3.6,vy:(Math.random()-.5)*.6,l:.6+Math.random()*.6})}
+  x.clearRect(0,0,w,h);x.strokeStyle=C.fg;
+  const sr=spray.getBoundingClientRect(),lpx=px-sr.left,lpy=py-sr.top;
+  P=P.filter(p=>p.l>0&&p.x<w);
+  for(const p of P){const ox=p.x,oy=p.y;const dx=p.x-lpx,dy=p.y-lpy,d2=dx*dx+dy*dy;if(d2<3600){p.vy+=dy/d2*14;p.vx+=dx/d2*8}
+    p.x+=p.vx;p.y+=p.vy;p.vx*=.985;p.l-=.006+Math.random()*.008;
+    x.globalAlpha=Math.min(1,Math.max(0,p.l));x.lineWidth=.6+p.l*1.6;x.beginPath();x.moveTo(ox,oy);x.lineTo(p.x+p.vx*2,p.y+p.vy*2);x.stroke()}
+  x.globalAlpha=1;
+  if(P.length>1400)P.splice(0,P.length-1400);
+}
+
+/* ── hand skeletons + keyboard glyphs ── */
+const hands=$("#hands");
+const KEYS=["esc 1 2 3 4 5 6 7 8 9 0 - = ⌫","tab q w e r t y u i o p [ ] \\","caps a s d f g h j k l ; ' ↵","shift z x c v b n m , . / shift"];
+const FING=[[1,2,3,4],[5,6,7,8],[9,10,11,12],[13,14,15,16],[17,18,19,20]];
+function handPts(cx,cy,s,curl,flip,t){
+  const P=[[cx,cy]],base=[[-.62,-.38],[-.32,-.98],[-.02,-1.05],[.27,-.98],[.52,-.82]],dir=[-2.3,-1.75,-1.6,-1.45,-1.25],len=[[.34,.3,.25],[.44,.3,.24],[.5,.33,.26],[.46,.3,.24],[.36,.24,.2]];
+  for(let f=0;f<5;f++){
+    let x=cx+base[f][0]*flip*s,y=cy+base[f][1]*s*.9;P.push([x,y]);
+    let a=flip>0?dir[f]:-Math.PI-dir[f];
+    const c=Math.max(0,Math.min(1,curl*(f?1:.6)+.1*Math.sin(t*2+f*1.7)));
+    for(let k=0;k<3;k++){if(!f)a+=c*.5*flip;const l=len[f][k]*s*(1-c*.6*(k+1)/2);x+=Math.cos(a)*l;y+=Math.sin(a)*l;P.push([x,y])}
+  }
+  return P}
+let pressed=-1;
+function drawHands(t){
+  const [x,w,h]=hidpi(hands);x.clearRect(0,0,w,h);
+  x.font="11px JetBrains Mono, monospace";x.textAlign="center";
+  const kw=Math.min(w*.62,720),kx=w/2-kw/2,ky=18,cells=[];
+  KEYS.forEach((row,ri)=>{const ks=row.split(" ");ks.forEach((k,ki)=>{const X=kx+(ki+.5+ri*.25)*kw/14.2,Y=ky+ri*17;cells.push([X,Y,k])})});
+  const curlL=.25+.55*(sy+1)/2,curlR=.2+.6*(1-(sx+1)/2);
+  const s=Math.min(56,h*.36),L=handPts(w*.33+sx*30,h*.86,s,curlL,1,t),Rr=handPts(w*.67+sx*30,h*.86,s,curlR,-1,t+1.3);
+  let near=-1,nd=1e9;for(const tip of [L[8],Rr[8]])cells.forEach((c,i)=>{const d=(c[0]-tip[0])**2+(c[1]-tip[1])**2;if(d<nd){nd=d;near=i}});
+  cells.forEach((c,i)=>{x.fillStyle=i===near&&nd<400?C.ac:alpha(C.fg,.18);x.fillText(c[2],c[0],c[1])});
+  for(const [H,name,sc] of [[L,"hand_l",curlL],[Rr,"hand_r",curlR]]){
+    x.strokeStyle=alpha(C.fg,.55);x.lineWidth=1;
+    for(const f of FING){x.beginPath();x.moveTo(H[0][0],H[0][1]);for(const k of f)x.lineTo(H[k][0],H[k][1]);x.stroke()}
+    x.beginPath();[1,5,9,13,17].forEach((k,i)=>i?x.lineTo(H[k][0],H[k][1]):x.moveTo(H[k][0],H[k][1]));x.stroke();
+    for(let i=0;i<21;i++){x.fillStyle=[4,8,12,16,20].includes(i)?C.ac:C.fg;x.fillRect(H[i][0]-1.5,H[i][1]-1.5,3,3)}
+    let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const p of H){a=Math.min(a,p[0]);b=Math.min(b,p[1]);c=Math.max(c,p[0]);d=Math.max(d,p[1])}
+    x.setLineDash([2,3]);x.strokeStyle=alpha(C.fg,.4);x.strokeRect(a-8,b-8,c-a+16,Math.min(d,h-2)-b+12);x.setLineDash([]);
+    x.textAlign="left";x.fillStyle=C.dim;x.font="10px JetBrains Mono, monospace";x.fillText(`['${name}'] ${(.9+sc*.09).toFixed(4)}`,a-8,b-12);x.textAlign="center";x.font="11px JetBrains Mono, monospace"}
+}
+
+/* ── mode readout ── */
+function mode(n){const idle=(n-lastMove)/1000,m=idle<2?"mF":idle<12?"mI":"mA";["mA","mF","mI"].forEach(k=>$("#"+k).classList.toggle("on",k===m))}
+
+/* ── loop ── */
+let lt=performance.now();
+function frame(n){
+  const t=n/1000,dt=n-lt;lt=n;
+  sx+=(mx-sx)*.06;sy+=(my-sy)*.06;
+  if(!hoverPlot)cutU=Math.sin(t*.35)*.7;
+  fill=Math.min(1,Math.max(0,((t%12)-4)/4));
+  const s=drawPlot(t),c=drawChart(t);drawTwin(t,s,c,dt);
+  drawOrb(t);drawLead();drawSpray();drawHands(t);mode(n);
+  if(!reduce)requestAnimationFrame(frame);
+}
+
+function start(d){
+  let th=d?.theme;try{th=th||localStorage.getItem("dk-theme")}catch(e){}
+  if(!th&&document.documentElement.dataset.theme==="light")th="paper";
+  setTheme(THEMES[th]?th:"carbon");
+  if(Array.isArray(d?.hist)){hist=d.hist;hi=hist.length}
+  run("whoami");select(0,false);
+  requestAnimationFrame(frame);
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
